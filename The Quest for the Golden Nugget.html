@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Quest for the Golden Nugget - SVA RPG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 70%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-fantasy { font-family: 'Cinzel', serif; }
+    .gold-panel {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.9));
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(253, 224, 71, 0.18);
+    }
+    .gold-btn {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #0f172a;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .gold-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .gold-btn:active { transform: translateY(1px); }
+
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes heroAttack {
+      0% { transform: translateX(0) scale(1); }
+      45% { transform: translateX(70px) scale(1.12); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes bossAttack {
+      0% { transform: translateX(0) scale(1); }
+      45% { transform: translateX(-65px) scale(1.12); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 4px); }
+      50% { transform: translate(6px, -4px); }
+      75% { transform: translate(-4px, -3px); }
+    }
+    @keyframes slashBurst {
+      0% { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+      40% { opacity: 1; transform: scale(1.25) rotate(8deg); }
+      100% { opacity: 0; transform: scale(1.6) rotate(20deg); }
+    }
+    @keyframes projFly {
+      0% { opacity: 1; transform: translateX(-110px) scale(0.7); }
+      100% { opacity: 0; transform: translateX(110px) scale(1.3); }
+    }
+    @keyframes redFlash {
+      0%, 100% { opacity: 0; }
+      35% { opacity: 0.45; }
+    }
+    @keyframes damageFloat {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.35); }
+    }
+    @keyframes goldenPulse {
+      0%, 100% { filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.7)); }
+      50% { filter: drop-shadow(0 0 28px rgba(253, 224, 71, 1)); }
+    }
+    @keyframes chestPop {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.08) rotate(-4deg); }
+      50% { transform: scale(1.08) rotate(4deg); }
+      75% { transform: scale(1.12) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes nuggetRise {
+      0% { opacity: 0; transform: translateY(24px) scale(0.4); }
+      60% { opacity: 1; transform: translateY(-18px) scale(1.25); }
+      100% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(720deg); opacity: 0; }
+    }
+
+    .anim-idle { animation: idleBob 2.2s ease-in-out infinite; }
+    .anim-hero-attack { animation: heroAttack 0.45s ease-in-out; }
+    .anim-boss-attack { animation: bossAttack 0.45s ease-in-out; }
+    .anim-shake { animation: hitShake 0.4s ease-in-out; }
+    .anim-screen-shake { animation: screenShake 0.35s ease-in-out; }
+    .anim-slash { animation: slashBurst 0.45s ease-out forwards; }
+    .anim-proj-fly { animation: projFly 0.45s ease-out forwards; }
+    .anim-red-flash { animation: redFlash 0.35s ease-out forwards; }
+    .animate-damage { animation: damageFloat 0.9s ease-out forwards; }
+    .anim-golden { animation: goldenPulse 1.6s ease-in-out infinite; }
+    .anim-chest-pop { animation: chestPop 0.65s ease-in-out 2; }
+    .anim-nugget-rise { animation: nuggetRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: 0;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+  <!-- Top Header HUD -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-slate-950/85 border-b border-amber-500/30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🍗</span>
+        <div>
+          <h1 class="font-fantasy text-sm sm:text-base font-extrabold text-amber-300 tracking-wide">
+            The Quest for the Golden Nugget
+          </h1>
+          <p class="text-[11px] text-slate-400">PSHS-Calabarzon RC • English 1 • Subject-Verb Agreement RPG</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-bold">
+        <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-amber-400/40 text-amber-300">
+          ⭐ XP: <span id="hud-xp">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-emerald-400/40 text-emerald-300">
+          🏆 Realms: <span id="hud-realms">0</span>/5
+        </div>
+        <button id="btn-codex" type="button" class="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          📖 Codex
+        </button>
+        <button id="btn-sound" type="button" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- ================= SCREEN 1: WELCOME & 3D HERO CUSTOMIZER ================= -->
+    <section id="screen-welcome" class="gold-panel rounded-3xl p-5 sm:p-7">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Live 3D Hero Preview -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full h-72 sm:h-80 rounded-2xl border border-amber-400/40 bg-gradient-to-b from-slate-900 via-indigo-950/60 to-slate-950 overflow-hidden relative">
+            <div id="customizer-3d-wrap" class="w-full h-full"></div>
+            <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-slate-950/80 border border-amber-400/40 text-[11px] font-bold text-amber-300">
+              Live 3D Preview
+            </div>
+          </div>
+          <div class="mt-3 text-center">
+            <p class="text-xs text-slate-400">Your custom 3D hero will explore the Kingdom of Syntaxia and fight every boss!</p>
+          </div>
+        </div>
+
+        <!-- Name & Customization Controls -->
+        <div class="lg:col-span-7 space-y-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+              Grade 7 • Q1 Topic 2 • Subject-Verb Agreement
+            </span>
+            <h2 class="font-fantasy text-2xl sm:text-3xl font-extrabold text-white">
+              Forge Your Syntaxia Hero
+            </h2>
+          </div>
+
+          <div>
+            <label for="player-name" class="block text-xs font-bold text-amber-200 uppercase tracking-wider mb-1">
+              Scholar Name
+            </label>
+            <input id="player-name" type="text" maxlength="20" placeholder="Enter your name (e.g., Alex)"
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-amber-400/40 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+
+          <!-- 15 Characters -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-200 uppercase tracking-wider">1. Character (15)</span>
+              <span id="label-char" class="text-xs text-emerald-300 font-semibold">Person</span>
+            </div>
+            <div id="grid-char" class="grid grid-cols-5 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <!-- 15 Head Accessories -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-200 uppercase tracking-wider">2. Head Accessory (15)</span>
+              <span id="label-head" class="text-xs text-emerald-300 font-semibold">None</span>
+            </div>
+            <div id="grid-head" class="grid grid-cols-5 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <!-- 15 Attires -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-200 uppercase tracking-wider">3. Attire (15)</span>
+              <span id="label-attire" class="text-xs text-emerald-300 font-semibold">Tunic</span>
+            </div>
+            <div id="grid-attire" class="grid grid-cols-5 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <!-- 15 Weapons -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-amber-200 uppercase tracking-wider">4. Weapon (15)</span>
+              <span id="label-weapon" class="text-xs text-emerald-300 font-semibold">Sword</span>
+            </div>
+            <div id="grid-weapon" class="grid grid-cols-5 sm:grid-cols-5 gap-1.5"></div>
+          </div>
+
+          <button id="btn-start" type="button" onclick="startNewGame()"
+            class="gold-btn w-full py-3.5 rounded-2xl font-fantasy text-base sm:text-lg font-extrabold tracking-wide cursor-pointer">
+            ⚔️ Enter the 3D Kingdom of Syntaxia
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 2: 3D OVERWORLD MAP ================= -->
+    <section id="screen-map" class="hidden space-y-4">
+      <div class="gold-panel rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-fantasy text-xl sm:text-2xl font-extrabold text-amber-300">
+              Kingdom of Syntaxia
+            </h2>
+            <p class="text-xs text-slate-300">
+              Follow the <span class="text-amber-300 font-semibold">golden stepping stones</span> from Realm 1 → 5. Drag to orbit camera. Perfect each realm (<strong>5/5</strong>) to unlock the next!
+            </p>
+          </div>
+          <button type="button" onclick="showScreen('welcome')"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+            🎨 Customize Hero
+          </button>
+        </div>
+
+        <!-- 3D Map Container -->
+        <div class="relative w-full h-[460px] sm:h-[540px] rounded-2xl overflow-hidden border border-amber-400/35 bg-slate-950 shadow-2xl">
+          <div id="overworld-3d-wrap" class="w-full h-full"></div>
+          <div id="map-prompt"
+            class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-950/90 border border-amber-400 text-amber-200 text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2">
+            <span id="map-prompt-text">Press Enter to challenge!</span>
+            <button type="button" id="btn-enter-realm"
+              class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold">
+              Battle
+            </button>
+          </div>
+          <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-slate-950/75 text-[11px] text-slate-300 border border-slate-700">
+            Use Arrow Keys / WASD • Drag to Rotate
+          </div>
+        </div>
+
+        <!-- Touch D-Pad for Mobile -->
+        <div class="flex sm:hidden justify-center mt-3">
+          <div class="grid grid-cols-3 gap-1.5">
+            <div></div>
+            <button type="button" onclick="moveHeroBy(0, -4)" class="w-12 h-12 rounded-xl bg-slate-800 text-amber-300 text-lg font-bold">▲</button>
+            <div></div>
+            <button type="button" onclick="moveHeroBy(-4, 0)" class="w-12 h-12 rounded-xl bg-slate-800 text-amber-300 text-lg font-bold">◀</button>
+            <button type="button" onclick="moveHeroBy(0, 4)" class="w-12 h-12 rounded-xl bg-slate-800 text-amber-300 text-lg font-bold">▼</button>
+            <button type="button" onclick="moveHeroBy(4, 0)" class="w-12 h-12 rounded-xl bg-slate-800 text-amber-300 text-lg font-bold">▶</button>
+          </div>
+        </div>
+
+        <!-- Realm Quick-Select Cards -->
+        <div id="realm-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3: BATTLE ARENA ================= -->
+    <section id="screen-game" class="hidden space-y-4">
+      <div id="battle-arena" class="gold-panel rounded-3xl p-4 sm:p-6 relative overflow-hidden">
+        <!-- Red hit flash overlay -->
+        <div id="red-flash" class="pointer-events-none absolute inset-0 bg-red-600 opacity-0 z-30"></div>
+        <!-- Weapon slash / projectile FX layer -->
+        <div id="slash-layer" class="pointer-events-none absolute inset-0 flex items-center justify-center z-20"></div>
+        <!-- Floating damage text layer -->
+        <div id="damage-layer" class="pointer-events-none absolute inset-0 flex items-center justify-center z-30"></div>
+
+        <!-- Top Battle Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p id="battle-realm-title" class="font-fantasy text-lg sm:text-xl font-extrabold text-amber-300"></p>
+            <p id="battle-set-badge" class="text-xs text-slate-400">Set A • Question 1 of 5</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="px-3 py-1 rounded-full bg-slate-900 border border-amber-400/40 text-amber-300 font-bold text-sm">
+              ⏱ <span id="timer-text">15</span>s
+            </div>
+            <button type="button" onclick="backToMap()"
+              class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+              ↩ Map
+            </button>
+          </div>
+        </div>
+
+        <!-- Combatants Row -->
+        <div class="grid grid-cols-2 gap-4 items-end mb-5 py-4 px-3 rounded-2xl bg-gradient-to-b from-indigo-950/50 via-slate-900/70 to-emerald-950/30 border border-slate-700/60">
+          <!-- Hero Side -->
+          <div class="flex flex-col items-center">
+            <div id="hero-sprite-wrap" class="w-36 h-36 sm:w-44 sm:h-44">
+              <div id="battle-hero-3d" class="w-full h-full"></div>
+            </div>
+            <div class="w-full max-w-[180px] mt-1">
+              <div class="flex justify-between text-xs font-bold text-emerald-300 mb-0.5">
+                <span id="battle-hero-name">Hero</span>
+                <span id="hero-hp-text">5/5</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="hero-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Boss Side -->
+          <div class="flex flex-col items-center">
+            <div id="boss-sprite-wrap" class="w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center anim-idle"></div>
+            <div class="w-full max-w-[180px] mt-1">
+              <div class="flex justify-between text-xs font-bold text-rose-300 mb-0.5">
+                <span id="battle-boss-name">Boss</span>
+                <span id="boss-hp-text">5/5</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="bg-slate-950/85 border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="question-rule-tag" class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs font-semibold">
+              SVA Rule
+            </span>
+            <button id="btn-hint" type="button" onclick="toggleHint()"
+              class="px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+              💡 Secret Sauce Hint (H)
+            </button>
+          </div>
+
+          <p id="question-text" class="text-base sm:text-xl font-semibold text-white leading-relaxed"></p>
+
+          <div id="hint-box" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs sm:text-sm"></div>
+
+          <!-- Choices: A/B for 1-blank, A/B/C/D for 2-blank -->
+          <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <!-- Feedback Banner -->
+          <div id="feedback-box" class="hidden p-3.5 rounded-xl border text-sm space-y-2">
+            <p id="feedback-title" class="font-bold"></p>
+            <p id="feedback-explain" class="text-slate-200 text-xs sm:text-sm"></p>
+            <button id="btn-next-q" type="button" onclick="nextQuestion()"
+              class="gold-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold">
+              Next Turn ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 4: RESULT & TREASURE CHEST FINALE ================= -->
+    <section id="screen-result" class="hidden">
+      <div class="gold-panel rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden space-y-5">
+        <div id="confetti-layer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+        <div id="result-icon" class="text-6xl">🏆</div>
+        <h2 id="result-title" class="font-fantasy text-2xl sm:text-3xl font-extrabold text-amber-300"></h2>
+        <p id="result-subtitle" class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto"></p>
+
+        <div class="flex justify-center gap-4">
+          <div class="px-5 py-3 rounded-2xl bg-slate-900 border border-amber-400/40">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Score</p>
+            <p id="result-score" class="text-2xl font-extrabold text-white">5 / 5</p>
+          </div>
+          <div class="px-5 py-3 rounded-2xl bg-slate-900 border border-emerald-400/40">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">XP Earned</p>
+            <p id="result-xp" class="text-2xl font-extrabold text-emerald-300">+100</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button id="btn-retry-realm" type="button" class="px-5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-white">
+            🔄 Replay Realm (Fresh Set)
+          </button>
+          <button type="button" onclick="backToMap()" class="gold-btn px-6 py-2.5 rounded-2xl text-sm font-extrabold">
+            🗺 Return to Syntaxia Map
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Grammar Codex Modal -->
+  <div id="modal-codex" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="gold-panel rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-fantasy text-xl font-extrabold text-amber-300">📖 Syntaxia Grammar Codex</h3>
+        <button type="button" onclick="closeCodex()" class="px-3 py-1 rounded-full bg-slate-800 text-slate-200 text-xs font-bold">✕ Close</button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-200">
+        <p><strong class="text-amber-300">Basic Rule:</strong> Singular subjects take singular verbs (ends in -s); plural subjects take plural verbs.</p>
+        <p><strong class="text-amber-300">Indefinite Pronouns:</strong> <em>Everyone, nobody, each</em> = singular. <em>Several, few, both</em> = plural.</p>
+        <p><strong class="text-amber-300">SAMAN (Some, All, Most, Any, None):</strong> Look at the noun after <em>of</em> to decide.</p>
+        <p><strong class="text-amber-300">Or / Nor Proximity:</strong> Agree with the subject closest to the verb.</p>
+        <p><strong class="text-amber-300">The number vs. A number:</strong> <em>The number of</em> = singular; <em>A number of</em> = plural.</p>
+        <p><strong class="text-amber-300">Intervening Phrases:</strong> Ignore <em>along with, together with, as well as</em> phrases.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Golden Chicken Nugget Finale Pop-Out Modal -->
+  <div id="modal-treasure" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="gold-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center relative overflow-hidden space-y-5">
+      <div id="treasure-confetti" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+      <div class="relative z-10 inline-flex flex-col items-center justify-center h-32">
+        <div class="text-6xl anim-nugget-rise absolute -top-2 z-20 anim-golden">🍗✨</div>
+        <div class="text-7xl anim-chest-pop z-10 mt-8">🧰</div>
+      </div>
+      <h2 id="treasure-title" class="relative z-10 font-fantasy text-2xl sm:text-3xl font-extrabold text-amber-300 leading-snug">
+        Congratulations!
+      </h2>
+      <blockquote class="relative z-10 p-4 rounded-2xl bg-slate-950/80 border border-amber-400/40 text-amber-100 italic text-sm sm:text-base leading-relaxed">
+        “Just as subjects and verbs must agree to give meaning to a sentence, our aspirations must agree with the actions we choose and take each day to pursue them.”
+      </blockquote>
+      <div class="relative z-10 pt-2">
+        <button type="button" onclick="closeTreasureModal()" class="gold-btn px-6 py-2.5 rounded-2xl text-sm font-extrabold">
+          ✨ Close & Keep Exploring
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 1. CUSTOMIZATION OPTIONS (15 x 15 x 15 x 15) =================
+    const CHAR_OPTIONS = [
+      { id: "person", label: "Person", icon: "🧑", skin: 0xfcd34d },
+      { id: "lion", label: "Lion", icon: "🦁", skin: 0xf59e0b },
+      { id: "scarecrow", label: "Scarecrow", icon: "🧑‍🌾", skin: 0xd6a570 },
+      { id: "robot", label: "Robot", icon: "🤖", skin: 0x94a3b8 },
+      { id: "cat", label: "Cat", icon: "🐱", skin: 0xe2e8f0 },
+      { id: "fox", label: "Fox", icon: "🦊", skin: 0xf97316 },
+      { id: "panda", label: "Panda", icon: "🐼", skin: 0xf8fafc },
+      { id: "frog", label: "Frog", icon: "🐸", skin: 0x22c55e },
+      { id: "alien", label: "Alien", icon: "👽", skin: 0x4ade80 },
+      { id: "chick", label: "Chick", icon: "🐥", skin: 0xfde047 },
+      { id: "wolf", label: "Wolf", icon: "🐺", skin: 0x64748b },
+      { id: "dragon", label: "Dragon", icon: "🐲", skin: 0xef4444 },
+      { id: "ghost", label: "Ghost", icon: "👻", skin: 0xe0f2fe },
+      { id: "orc", label: "Orc", icon: "👹", skin: 0x4d7c0f },
+      { id: "cyber", label: "Cyborg", icon: "🦾", skin: 0x38bdf8 }
+    ];
+
+    const HEAD_OPTIONS = [
+      { id: "none", label: "None", icon: "⭕" },
+      { id: "cap", label: "Cap", icon: "🧢" },
+      { id: "crown", label: "Crown", icon: "👑" },
+      { id: "horns", label: "Horns", icon: "😈" },
+      { id: "wizard", label: "Wizard Hat", icon: "🧙" },
+      { id: "halo", label: "Halo", icon: "😇" },
+      { id: "headphones", label: "Headphones", icon: "🎧" },
+      { id: "tophat", label: "Top Hat", icon: "🎩" },
+      { id: "ribbon", label: "Ribbon", icon: "🎀" },
+      { id: "grad", label: "Grad Cap", icon: "🎓" },
+      { id: "viking", label: "Viking Helm", icon: "🪖" },
+      { id: "samurai", label: "Samurai Crest", icon: "⛩️" },
+      { id: "astronaut", label: "Visor Glass", icon: "🤿" },
+      { id: "pirate", label: "Pirate Hat", icon: "🏴‍☠️" },
+      { id: "antlers", label: "Antlers", icon: "🦌" }
+    ];
+
+    const ATTIRE_OPTIONS = [
+      { id: "tunic", label: "Tunic", icon: "👕", color: 0x2563eb },
+      { id: "armor", label: "Knight Armor", icon: "🛡", color: 0x64748b },
+      { id: "hoodie", label: "Hoodie", icon: "🧥", color: 0x10b981 },
+      { id: "labcoat", label: "Lab Coat", icon: "🥼", color: 0xf8fafc },
+      { id: "cape", label: "Hero Cape", icon: "🦸", color: 0xdc2626 },
+      { id: "robe", label: "Mage Robe", icon: "👘", color: 0x7c3aed },
+      { id: "uniform", label: "Uniform", icon: "👔", color: 0x0ea5e9 },
+      { id: "spacesuit", label: "Space Suit", icon: "🧑‍🚀", color: 0xe2e8f0 },
+      { id: "sweater", label: "Sweater", icon: "🧶", color: 0xf59e0b },
+      { id: "ninja", label: "Ninja Suit", icon: "🥷", color: 0x1e293b },
+      { id: "dragonscale", label: "Dragon Mail", icon: "🐉", color: 0x991b1b },
+      { id: "cybersuit", label: "Cyber Suit", icon: "⚡", color: 0x0f172a },
+      { id: "piratecoat", label: "Pirate Coat", icon: "🧥", color: 0x451a03 },
+      { id: "royalcloak", label: "Royal Cloak", icon: "👑", color: 0x581c87 },
+      { id: "druid", label: "Druid Cloak", icon: "🍃", color: 0x14532d }
+    ];
+
+    const WEAPON_OPTIONS = [
+      { id: "sword", label: "Sword", icon: "⚔️" },
+      { id: "wand", label: "Magic Wand", icon: "🪄" },
+      { id: "bow", label: "Bow", icon: "🏹" },
+      { id: "axe", label: "Battle Axe", icon: "🪓" },
+      { id: "hammer", label: "Hammer", icon: "🔨" },
+      { id: "trident", label: "Trident", icon: "🔱" },
+      { id: "dagger", label: "Dagger", icon: "🗡" },
+      { id: "laser", label: "Laser Bolt", icon: "⚡" },
+      { id: "book", label: "Spell Book", icon: "📖" },
+      { id: "nugget", label: "Golden Nugget", icon: "🍗" },
+      { id: "scythe", label: "Scythe", icon: "🌙" },
+      { id: "katana", label: "Katana", icon: "🔪" },
+      { id: "staff", label: "Orb Staff", icon: "🔮" },
+      { id: "shield", label: "Aegis Shield", icon: "🛡️" },
+      { id: "spear", label: "Sun Spear", icon: "📍" }
+    ];
+
+    // ================= 2. 50 ORIGINAL SVA QUESTIONS (A vs B) =================
+    const REALM_COORDS = {
+      1: { x: 18, y: 74 },
+      2: { x: 35, y: 34 },
+      3: { x: 54, y: 72 },
+      4: { x: 70, y: 32 },
+      5: { x: 82, y: 58 }
+    };
+    const TREASURE_COORD = { x: 93, y: 40 };
+    const REALMS_DATA = [
+      {
+        id: 1,
+        name: "Whispering Woods",
+        bossName: "Bramble Slime",
+        bossSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_16px_rgba(34,197,94,0.65)]">
+          <path d="M22,88 Q10,55 34,36 Q52,10 74,34 Q108,38 98,84 Q88,108 60,104 Q30,108 22,88 Z" fill="#15803d" stroke="#84cc16" stroke-width="3"/>
+          <path d="M18,52 L6,42 L26,44 Z M92,48 L112,38 L98,58 Z M54,22 L60,4 L66,22 Z" fill="#4d7c0f"/>
+          <polygon points="36,54 52,60 40,66" fill="#fef08a"/><polygon points="84,54 68,60 80,66" fill="#fef08a"/>
+          <path d="M38,80 L46,72 L52,82 L60,72 L68,82 L74,72 L82,80 Q60,96 38,80 Z" fill="#052e16"/>
+        </svg>`,
+        sets: [
+          [
+            { rule: "Basic Rule", q: "The high-precision laser beam emitted during the interferometer trial _____ cleanly through the polarized crystal prism.", options: ["cuts", "cut"], answer: 0, hint: "Strip away the modifiers: the simple subject is 'beam' (singular).", explain: "Singular subject 'laser beam' takes the singular verb 'cuts'." },
+            { rule: "Singular Indefinite Pronoun (2 Blanks)", q: "Everyone participating in the regional robotics symposium _____ the updated safety protocol and _____ a verified badge before entering.", options: ["sign / receive", "signs / receives", "signs / receive", "sign / receives"], answer: 1, hint: "'Everyone' is always singular, so both verbs must be singular.", explain: "Singular indefinite pronoun 'everyone' requires both singular verbs 'signs' and 'receives'." },
+            { rule: "Plural Indefinite Pronoun", q: "Several of the newly mounted astronomical telescope lenses _____ meticulous thermal calibration prior to midnight observation.", options: ["requires", "require"], answer: 1, hint: "'Several' always refers to multiple items.", explain: "Plural indefinite pronoun 'several' takes the plural verb 'require'." },
+            { rule: "SAMAN Rule (Some + 2 Blanks)", q: "Some of the pulverized volcanic ash ejected from the caldera _____ settled across the roof, while some of the solar panels _____ already cracked.", options: ["has / are", "have / is", "has / is", "have / are"], answer: 0, hint: "'Ash' is uncountable (singular), while 'panels' is countable plural.", explain: "'Ash' takes singular 'has', and 'panels' takes plural 'are'." },
+            { rule: "SAMAN Rule (Most)", q: "Most of the photovoltaic solar panels installed along the southern ridge _____ severely damaged by the overnight hailstorm.", options: ["was", "were"], answer: 1, hint: "Look at the noun after 'of': 'solar panels' (plural).", explain: "Because 'panels' is plural, use the plural verb 'were'." }
+          ],
+          [
+            { rule: "Basic Rule", q: "The antique bronze astrolabe, preserved beneath shatterproof acrylic glass since last century, _____ untouched in the archive.", options: ["rest", "rests"], answer: 1, hint: "Simple subject is 'astrolabe' (one instrument).", explain: "Singular subject 'astrolabe' takes the singular verb 'rests'." },
+            { rule: "Singular Indefinite Pronoun (2 Blanks)", q: "Nobody among the varsity astronomy fellows _____ the chance to observe the eclipse or _____ the telescope unattended.", options: ["misses / leaves", "miss / leave", "misses / leave", "miss / leaves"], answer: 0, hint: "'Nobody' is always singular for both verbs.", explain: "Singular indefinite pronoun 'nobody' takes 'misses' and 'leaves'." },
+            { rule: "Plural Indefinite Pronoun", q: "Few of the subterranean backup generators assigned to the research bunker _____ sufficient diesel reserves remaining.", options: ["has", "have"], answer: 1, hint: "'Few' is always plural.", explain: "Plural indefinite pronoun 'few' takes 'have'." },
+            { rule: "SAMAN Rule (All + 2 Blanks)", q: "All of the pressurized liquid nitrogen in the flask _____ evaporated overnight, and all of the backup sensors _____ blinking red.", options: ["have / is", "has / are", "has / is", "have / are"], answer: 1, hint: "'Liquid nitrogen' is uncountable (singular), while 'sensors' is plural.", explain: "Use 'has' for 'liquid nitrogen' and 'are' for 'sensors'." },
+            { rule: "SAMAN Rule (None)", q: "None of the compound laboratory microscopes assigned to Grade 7 Emerald _____ missing an objective lens today.", options: ["are", "is"], answer: 0, hint: "'Microscopes' is plural and countable.", explain: "With plural 'microscopes', use the plural verb 'are'." }
+          ]
+        ]
+      },
+      {
+        id: 2,
+        name: "Fog of Distractors",
+        bossName: "Phantom Mist",
+        bossSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_16px_rgba(96,165,250,0.75)]">
+          <path d="M25,95 Q12,50 42,22 Q60,8 78,22 Q108,50 95,95 L82,82 L70,98 L60,80 L50,98 L38,82 Z" fill="#1e293b" stroke="#60a5fa" stroke-width="3"/>
+          <ellipse cx="45" cy="52" rx="8" ry="12" fill="#38bdf8"/><ellipse cx="75" cy="52" rx="8" ry="12" fill="#38bdf8"/>
+          <circle cx="45" cy="54" r="3" fill="#0f172a"/><circle cx="75" cy="54" r="3" fill="#0f172a"/>
+          <path d="M44,74 Q60,64 76,74 Q60,88 44,74 Z" fill="#020617"/>
+        </svg>`,
+        sets: [
+          [
+            { rule: "Linking Verb", q: "The most critical flaw documented in the autonomous drone prototype _____ the loosely soldered copper conduits beneath the rotor housing.", options: ["is", "are"], answer: 0, hint: "Ignore 'conduits' after the verb; focus on the simple subject 'flaw'.", explain: "Linking verb agrees with the singular subject 'flaw'." },
+            { rule: "Compound Subject (2 Blanks)", q: "The atmospheric barometer and the infrared sensor _____ continuous readings, while peanut butter and jelly _____ the crew's quick snack.", options: ["provides / are", "provide / is", "provides / is", "provide / are"], answer: 1, hint: "Two separate instruments = plural; one combined dish = singular.", explain: "Compound instruments take 'provide'; the single dish 'peanut butter and jelly' takes 'is'." },
+            { rule: "Collective Noun (Unit)", q: "The national robotics squad, after months of grueling simulation drills, _____ unified and prepared to present its final design.", options: ["is", "are"], answer: 0, hint: "The squad is acting as one unified team.", explain: "Collective noun acting as one unit takes singular 'is'." },
+            { rule: "Or / Nor Proximity (2 Blanks)", q: "Neither the senior mission captain nor the junior cadets _____ deciphered the flare, yet either the cadets or the captain _____ to log it.", options: ["have / needs", "has / need", "has / needs", "have / need"], answer: 0, hint: "Match each verb to the subject closest to it ('cadets' -> plural, 'captain' -> singular).", explain: "'Cadets' takes 'have'; 'captain' takes 'needs'." },
+            { rule: "The number vs. A number", q: "The number of eclipse observers gathering along the mountain ridge _____ surged dramatically since the clear-sky forecast was broadcast.", options: ["have", "has"], answer: 1, hint: "'The number of' refers to one single statistical count.", explain: "'The number of' always takes singular 'has'." }
+          ],
+          [
+            { rule: "Linking Verb", q: "The most valuable discoveries unearthed during the deep-trench expedition _____ the bioluminescent specimens sealed inside pressurized canisters.", options: ["was", "were"], answer: 1, hint: "The subject is 'discoveries' (plural).", explain: "Plural subject 'discoveries' takes 'were'." },
+            { rule: "Compound Subject (2 Blanks)", q: "The lunar rover and the scouting drone _____ the crater rim together, while macaroni and cheese _____ the favorite ration in orbit.", options: ["maps / are", "map / is", "maps / is", "map / are"], answer: 1, hint: "Two separate machines = plural; one dish = singular.", explain: "Use plural 'map' for the machines and singular 'is' for the dish." },
+            { rule: "Collective Noun (Individuals)", q: "The panel of international judges, unable to reach a consensus after hours of debate, _____ still disputing their individual rubric scores.", options: ["are", "is"], answer: 0, hint: "Acting individually with differing opinions.", explain: "Collective noun acting as individuals takes 'are'." },
+            { rule: "Or / Nor Proximity (2 Blanks)", q: "Either the veteran twins or their younger cousin _____ bringing the compass, and neither the cousin nor the twins _____ a spare map.", options: ["is / carry", "are / carries", "is / carries", "are / carry"], answer: 0, hint: "First blank agrees with 'cousin' (singular); second agrees with 'twins' (plural).", explain: "'Cousin' takes 'is', and 'twins' takes 'carry'." },
+            { rule: "The number vs. A number", q: "A number of previously uncharted icy comets _____ entered the inner solar system beyond the orbital path of Mars.", options: ["has", "have"], answer: 1, hint: "'A number of' means 'several' or 'many'.", explain: "'A number of' takes plural 'have'." }
+          ]
+        ]
+      },
+      {
+        id: 3,
+        name: "Cavern of Pronouns",
+        bossName: "Crystal Golem",
+        bossSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_16px_rgba(192,132,252,0.75)]">
+          <polygon points="60,8 96,30 106,76 78,108 42,108 14,76 24,30" fill="#4c1d95" stroke="#c084fc" stroke-width="3"/>
+          <polygon points="60,18 82,40 60,96 38,40" fill="#6d28d9" opacity="0.65"/>
+          <polygon points="36,50 52,58 38,64" fill="#f43f5e"/><polygon points="84,50 68,58 82,64" fill="#f43f5e"/>
+          <polyline points="42,84 52,78 60,86 68,78 78,84" fill="none" stroke="#f0abfc" stroke-width="3"/>
+        </svg>`,
+        sets: [
+          [
+            { rule: "Adjective as Subject (People + 2 Blanks)", q: "The brave _____ honored in epic ballads across the archipelago, whereas the unknown often _____ hesitation in unprepared voyagers.", options: ["are / sparks", "is / spark", "are / spark", "is / sparks"], answer: 0, hint: "'The brave' = people (plural); 'the unknown' = abstract concept (singular).", explain: "Use plural 'are' for people and singular 'sparks' for the abstract noun." },
+            { rule: "Adjective as Subject (Abstract)", q: "The extraordinary frequently _____ conventional assumptions held by even the most seasoned theoretical physicists.", options: ["challenges", "challenge"], answer: 0, hint: "'The extraordinary' is an abstract concept (singular).", explain: "Abstract adjective subject takes singular 'challenges'." },
+            { rule: "Inverted Sentence (2 Blanks)", q: "Beneath the ancient alpine glacier _____ two sunken research pods, and inside the forward pod _____ a sealed titanium black box.", options: ["lie / rests", "lies / rest", "lie / rest", "lies / rests"], answer: 0, hint: "Look AFTER each verb: 'two sunken research pods' (plural) and 'a sealed titanium black box' (singular).", explain: "'Pods' takes 'lie'; 'black box' takes 'rests'." },
+            { rule: "Amounts as One Unit", q: "Five hundred pesos, including the discounted student terminal fee, _____ sufficient to cover the entire inter-city shuttle fare.", options: ["are", "is"], answer: 1, hint: "Viewed as one single total sum of money.", explain: "Single total amount takes singular 'is'." },
+            { rule: "Fractions Rule", q: "Roughly half of the pressurized chemical vials stored in the cargo bay _____ hairline fractures discovered after turbulence.", options: ["reveals", "reveal"], answer: 1, hint: "Look at the noun after 'of': 'vials' (plural).", explain: "Plural 'vials' requires plural 'reveal'." }
+          ],
+          [
+            { rule: "Adjective as Subject (People + 2 Blanks)", q: "The elderly _____ prioritized during emergency evacuations, while the unexpected always _____ rapid coordination among medics.", options: ["are / demands", "is / demand", "are / demand", "is / demands"], answer: 0, hint: "'The elderly' = group of people (plural); 'the unexpected' = abstract (singular).", explain: "Use 'are' for 'the elderly' and 'demands' for 'the unexpected'." },
+            { rule: "Inverted Sentence (There + 2 Blanks)", q: "There _____ a concealed brass lever behind the obsidian statue, and here _____ the decoded blueprints for the subterranean tunnel.", options: ["is / are", "are / is", "is / is", "are / are"], answer: 0, hint: "First subject: 'a lever' (singular). Second subject: 'blueprints' (plural).", explain: "'Lever' takes 'is', and 'blueprints' takes 'are'." },
+            { rule: "Inverted Sentence (Here)", q: "Here, wrapped inside archival moisture-proof parchment, _____ the original astronomical star charts drafted in 1924.", options: ["is", "are"], answer: 1, hint: "Real subject after the verb is 'star charts' (plural).", explain: "Plural 'star charts' takes 'are'." },
+            { rule: "Amounts (Separate Items)", q: "Ten agonizing minutes, each marked by a shrill warning chirp, _____ elapsed since the primary containment alarm sounded.", options: ["has", "have"], answer: 1, hint: "Refers to individual minutes passing one by one.", explain: "Separate units of time take plural 'have'." },
+            { rule: "Percentages Rule", q: "Nearly sixty percent of the breathable liquid oxygen inside the habitat reserve _____ already been consumed during the storm.", options: ["has", "have"], answer: 0, hint: "'Liquid oxygen' is uncountable.", explain: "Uncountable noun requires singular 'has'." }
+          ]
+        ]
+      },
+      {
+        id: 4,
+        name: "Shifting Sands",
+        bossName: "Sand Viper",
+        bossSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_16px_rgba(245,158,11,0.75)]">
+          <path d="M20,98 Q18,62 56,58 Q88,54 84,32 Q80,18 60,24 Q40,30 46,48" fill="none" stroke="#d97706" stroke-width="14" stroke-linecap="round"/>
+          <polygon points="56,16 86,28 76,42 52,32" fill="#b45309" stroke="#fde047" stroke-width="2"/>
+          <circle cx="70" cy="27" r="4" fill="#ef4444"/>
+          <path d="M84,30 L98,26 L94,32 L100,36 L84,34 Z" fill="#ef4444"/>
+        </svg>`,
+        sets: [
+          [
+            { rule: "Title of a Work", q: "Chronicles of the Andromeda Rift, despite its daunting length and dense terminology, _____ our faculty's top recommendation.", options: ["remains", "remain"], answer: 0, hint: "A single book title is always singular.", explain: "One title takes singular 'remains'." },
+            { rule: "Abstract Noun + Gerund (2 Blanks)", q: "Relentless curiosity _____ young scholars to question assumptions, and decoding ancient star charts _____ exceptional patience.", options: ["drives / requires", "drive / require", "drives / require", "drive / requires"], answer: 0, hint: "One abstract noun and one gerund phrase are both singular.", explain: "Both 'curiosity' and 'decoding...' take singular verbs: 'drives' and 'requires'." },
+            { rule: "Each Before Compound", q: "Each calibrated compass and waterproof field lantern issued to the expedition team _____ a fresh lithium battery pack.", options: ["needs", "need"], answer: 0, hint: "'Each' comes BEFORE the compound subject.", explain: "Before a compound subject, 'each' takes singular 'needs'." },
+            { rule: "Each After Compound", q: "The lead chemist and the field biologist each _____ an encrypted security badge to enter the containment wing.", options: ["carries", "carry"], answer: 1, hint: "'Each' comes AFTER the compound subject.", explain: "After a compound subject, 'each' takes plural 'carry'." },
+            { rule: "Each Before vs. After (2 Blanks)", q: "Every rover and orbital satellite _____ tracked continuously, while the pilot and the navigator each _____ the flight manifest.", options: ["is / sign", "are / signs", "is / signs", "are / sign"], answer: 0, hint: "'Every' before = singular; 'each' after = plural.", explain: "Use 'is' for 'Every rover and satellite' and 'sign' for 'the pilot and navigator each'." }
+          ],
+          [
+            { rule: "Two Titles", q: "Solaris and Dune, though written decades apart in distinct styles, _____ widely regarded as foundational science fiction.", options: ["is", "are"], answer: 1, hint: "Two separate titles joined by 'and'.", explain: "Multiple titles take plural 'are'." },
+            { rule: "Two Abstract Nouns + Two Infinitives (2 Blanks)", q: "Courage and discipline _____ athletes endure setbacks, while to invent and to explore _____ enduring human traits.", options: ["helps / reflects", "help / reflect", "helps / reflect", "help / reflects"], answer: 1, hint: "Both compound subjects are joined by 'and' -> plural.", explain: "Plural subjects take plural verbs 'help' and 'reflect'." },
+            { rule: "Gerund as Subject", q: "Calibrating high-altitude atmospheric balloons before dawn _____ steady hands and precise meteorological calculations.", options: ["demands", "demand"], answer: 0, hint: "A single gerund phrase is singular.", explain: "Gerund subject 'Calibrating...' takes singular 'demands'." },
+            { rule: "Every Before Compound", q: "Every solar relay and subterranean sensor installed across the desert canyon _____ continuously monitored from headquarters.", options: ["is", "are"], answer: 0, hint: "'Every' before a compound subject is always singular.", explain: "Takes singular 'is'." },
+            { rule: "Each Before vs. After (2 Blanks)", q: "Each microphone and transmitter _____ a pre-flight check, whereas the director and the engineer each _____ their own checklist.", options: ["undergoes / keeps", "undergoes / keep", "undergo / keeps", "undergo / keep"], answer: 1, hint: "'Each' before = singular; 'each' after = plural.", explain: "First blank is singular 'undergoes'; second blank is plural 'keep'." }
+          ]
+        ]
+      },
+      {
+        id: 5,
+        name: "Syntaxia Citadel",
+        bossName: "The Grammar Glitch",
+        bossSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_20px_rgba(244,63,94,0.85)]">
+          <rect x="22" y="20" width="76" height="72" rx="10" fill="#0f172a" stroke="#f43f5e" stroke-width="4"/>
+          <path d="M12,42 L30,42 M90,64 L110,64 M14,74 L28,74" stroke="#22d3ee" stroke-width="4"/>
+          <rect x="34" y="40" width="18" height="12" fill="#f43f5e"/><rect x="68" y="40" width="18" height="12" fill="#22d3ee"/>
+          <path d="M36,74 L48,66 L60,76 L72,66 L84,74" fill="none" stroke="#facc15" stroke-width="4"/>
+          <polygon points="40,20 48,4 58,20 68,4 78,20" fill="#f43f5e"/>
+        </svg>`,
+        sets: [
+          [
+            { rule: "Intervening Phrase", q: "The reinforced crate of titanium gears, along with the waterproof architectural blueprints, _____ missing from the loading dock.", options: ["is", "are"], answer: 0, hint: "Ignore 'along with the blueprints'; subject is 'crate'.", explain: "True subject is 'crate' (singular), so use 'is'." },
+            { rule: "Deceptive Plural (2 Blanks)", q: "Astrophysics _____ the evolution of distant galaxies, while your scratched safety goggles _____ to be replaced before the laser lab.", options: ["studies / need", "study / needs", "studies / needs", "study / need"], answer: 0, hint: "One academic field = singular; dual-part object 'goggles' = plural.", explain: "'Astrophysics' takes 'studies', and 'goggles' takes 'need'." },
+            { rule: "Intervening Clause", q: "The Grade 7 scholars who engineered the lightweight solar glider from recycled composite panels _____ earned national recognition.", options: ["has", "have"], answer: 1, hint: "Subject is 'scholars' (plural).", explain: "Plural subject 'scholars' takes 'have'." },
+            { rule: "Deceptive Plural (News + Scissors 2 Blanks)", q: "The evening news _____ precisely at six o'clock, and the heavy-duty surgical scissors _____ sterilized in the adjacent tray.", options: ["airs / rest", "air / rests", "airs / rests", "air / rest"], answer: 0, hint: "'News' is always singular; 'scissors' is a dual-part plural object.", explain: "'News' takes 'airs', and 'scissors' takes 'rest'." },
+            { rule: "Intervening Phrase", q: "The principal investigator, accompanied by four graduate assistants from the observatory, _____ presenting the final spectrum.", options: ["is", "are"], answer: 0, hint: "Ignore 'accompanied by...'. Focus on 'investigator'.", explain: "Singular subject 'investigator' takes 'is'." }
+          ],
+          [
+            { rule: "Intervening Phrase", q: "A sealed jar of bioluminescent fireflies, despite the thickening canyon fog outside, _____ brightly against the stone wall.", options: ["shines", "shine"], answer: 0, hint: "True subject is 'jar' (singular).", explain: "Singular 'jar' takes 'shines'." },
+            { rule: "Deceptive Plural (2 Blanks)", q: "Mathematics _____ the backbone of 3D physics engines, whereas her unpredictable tactics in the finale _____ hard to counter.", options: ["is / were", "are / was", "is / was", "are / were"], answer: 0, hint: "'Mathematics' = one subject (singular); 'tactics' = multiple actions (plural).", explain: "Use 'is' for 'Mathematics' and 'were' for 'tactics'." },
+            { rule: "Deceptive Plural (Dual Object)", q: "The precision stainless-steel tweezers used for mounting microchip resistors _____ inside the anti-static pouch.", options: ["rests", "rest"], answer: 1, hint: "'Tweezers' is a dual-part object (plural).", explain: "Plural 'tweezers' takes 'rest'." },
+            { rule: "Intervening Clause (2 Blanks)", q: "The autonomous robot that sweeps the corridors _____ recharging its cells, and the engineers who coded it _____ reviewing the logs.", options: ["is / are", "are / is", "is / is", "are / are"], answer: 0, hint: "First subject: 'robot' (singular). Second subject: 'engineers' (plural).", explain: "'Robot' takes 'is', and 'engineers' takes 'are'." },
+            { rule: "Deceptive Plural (News)", q: "The startling news concerning the deep-space probe's sudden signal recovery _____ echoed throughout the entire command center.", options: ["have", "has"], answer: 1, hint: "'News' is always singular.", explain: "'News' takes singular 'has'." }
+          ]
+        ]
+      }
+    ];
+
+    // ================= 3. GAME STATE =================
+    const state = {
+      playerName: "Scholar",
+      xp: 0,
+      soundOn: true,
+      clearedRealms: [],
+      attempts: {},
+      avatar: { char: 0, head: 0, attire: 0, weapon: 0 },
+      heroPos: { x: 18, y: 74 },
+      activeRealm: null,
+      activeSetIndex: 0,
+      qIndex: 0,
+      heroHp: 5,
+      bossHp: 5,
+      score: 0,
+      timerSeconds: 15,
+      timerInterval: null,
+      answered: false
+    };
+
+    // ================= 4. AUDIO ENGINE =================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+    function playTone(freq, dur, type = "sine") {
+      if (!state.soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // ================= 5. 3D HERO BUILDER (DISTINCT GEOMETRY) =================
+    function build3DHeroMesh() {
+      const charOpt = CHAR_OPTIONS[state.avatar.char] || CHAR_OPTIONS[0];
+      const headOpt = HEAD_OPTIONS[state.avatar.head] || HEAD_OPTIONS[0];
+      const attireOpt = ATTIRE_OPTIONS[state.avatar.attire] || ATTIRE_OPTIONS[0];
+      const weaponOpt = WEAPON_OPTIONS[state.avatar.weapon] || WEAPON_OPTIONS[0];
+
+      const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: charOpt.skin, roughness: 0.45 });
+      const attireMat = new THREE.MeshStandardMaterial({ color: attireOpt.color, roughness: 0.4, metalness: attireOpt.id === "armor" ? 0.65 : 0.1 });
+
+      // Legs
+      const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.55, 8);
+      const leftLeg = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      leftLeg.position.set(-0.2, 0.28, 0);
+      const rightLeg = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      rightLeg.position.set(0.2, 0.28, 0);
+      g.add(leftLeg, rightLeg);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.95, 10), attireMat);
+      torso.position.y = 1.02;
+      g.add(torso);
+
+      // Attire-specific distinct 3D details
+      if (attireOpt.id === "armor" || attireOpt.id === "dragonscale") {
+        const pauldronMat = new THREE.MeshStandardMaterial({
+          color: attireOpt.id === "dragonscale" ? 0xf59e0b : 0x94a3b8,
+          metalness: 0.8, roughness: 0.25
+        });
+        [-0.48, 0.48].forEach(x => {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), pauldronMat);
+          p.position.set(x, 1.38, 0);
+          g.add(p);
+        });
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.36), pauldronMat);
+        chest.position.set(0, 1.18, 0.16);
+        g.add(chest);
+      } else if (attireOpt.id === "cape" || attireOpt.id === "royalcloak" || attireOpt.id === "druid") {
+        const capeColor = attireOpt.id === "royalcloak" ? 0x9333ea : attireOpt.id === "druid" ? 0x15803d : 0xdc2626;
+        const cape = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.15, 0.08), new THREE.MeshStandardMaterial({ color: capeColor, roughness: 0.7 }));
+        cape.position.set(0, 0.92, -0.36);
+        cape.rotation.x = 0.16;
+        g.add(cape);
+      } else if (attireOpt.id === "labcoat" || attireOpt.id === "piratecoat") {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.46), new THREE.MeshStandardMaterial({ color: attireOpt.id === "labcoat" ? 0x38bdf8 : 0xfbbf24 }));
+        trim.position.set(0, 0.98, 0.08);
+        g.add(trim);
+      } else if (attireOpt.id === "spacesuit") {
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.32), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4 }));
+        pack.position.set(0, 1.08, -0.34);
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 }));
+        core.rotation.x = Math.PI / 2;
+        core.position.set(0, 1.16, 0.36);
+        g.add(pack, core);
+      } else if (attireOpt.id === "cybersuit" || attireOpt.id === "ninja") {
+        const belt = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 8, 16), new THREE.MeshStandardMaterial({
+          color: attireOpt.id === "cybersuit" ? 0x22d3ee : 0xef4444,
+          emissive: attireOpt.id === "cybersuit" ? 0x06b6d4 : 0x991b1b,
+          emissiveIntensity: attireOpt.id === "cybersuit" ? 0.9 : 0.2
+        }));
+        belt.rotation.x = Math.PI / 2;
+        belt.position.y = 0.76;
+        g.add(belt);
+      } else if (attireOpt.id === "robe") {
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.56, 0.58, 12), attireMat);
+        skirt.position.y = 0.42;
+        g.add(skirt);
+      } else if (attireOpt.id === "uniform") {
+        const tie = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42, 4), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+        tie.position.set(0, 1.16, 0.36);
+        tie.rotation.x = Math.PI;
+        g.add(tie);
+      }
+
+      // Arms
+      const armGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.65, 8);
+      const leftArm = new THREE.Mesh(armGeo, skinMat);
+      leftArm.position.set(-0.56, 1.05, 0);
+      leftArm.rotation.z = 0.25;
+      const rightArm = new THREE.Mesh(armGeo, skinMat);
+      rightArm.position.set(0.56, 1.08, 0.12);
+      rightArm.rotation.z = -0.35;
+      rightArm.rotation.x = -0.35;
+      g.add(leftArm, rightArm);
+
+      // Head (Always visible!)
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 16), skinMat);
+      head.position.y = 1.9;
+      g.add(head);
+
+      // Eyes
+      const eyeMat = new THREE.MeshStandardMaterial({
+        color: (charOpt.id === "robot" || charOpt.id === "cyber") ? 0x22d3ee : (charOpt.id === "alien" || charOpt.id === "ghost") ? 0x0f172a : 0x0f172a,
+        emissive: (charOpt.id === "robot" || charOpt.id === "cyber") ? 0x06b6d4 : 0x000000
+      });
+      [-0.16, 0.16].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(charOpt.id === "alien" ? 0.095 : 0.065, 8, 8), eyeMat);
+        eye.position.set(ex, 1.95, 0.4);
+        g.add(eye);
+      });
+
+      // Character-specific 3D traits
+      if (charOpt.id === "lion") {
+        const mane = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.18, 10, 16), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 }));
+        mane.position.set(0, 1.9, -0.06);
+        g.add(mane);
+      } else if (charOpt.id === "cat" || charOpt.id === "fox" || charOpt.id === "wolf") {
+        const earColor = charOpt.id === "fox" ? 0xea580c : charOpt.id === "wolf" ? 0x475569 : 0xcbd5e1;
+        [-0.28, 0.28].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), new THREE.MeshStandardMaterial({ color: earColor }));
+          ear.position.set(ex, 2.34, 0);
+          g.add(ear);
+        });
+      } else if (charOpt.id === "panda") {
+        [-0.28, 0.28].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+          ear.position.set(ex, 2.3, 0);
+          g.add(ear);
+        });
+      } else if (charOpt.id === "robot" || charOpt.id === "alien" || charOpt.id === "cyber") {
+        const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        ant.position.set(0, 2.48, 0);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
+        bulb.position.set(0, 2.7, 0);
+        g.add(ant, bulb);
+      } else if (charOpt.id === "chick") {
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 4), new THREE.MeshStandardMaterial({ color: 0xf97316 }));
+        beak.rotation.x = Math.PI / 2;
+        beak.position.set(0, 1.82, 0.48);
+        g.add(beak);
+      } else if (charOpt.id === "frog") {
+        [-0.22, 0.22].forEach(ex => {
+          const bump = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), skinMat);
+          bump.position.set(ex, 2.28, 0.16);
+          g.add(bump);
+        });
+      } else if (charOpt.id === "dragon" || charOpt.id === "orc") {
+        [-0.22, 0.22].forEach((ex, i) => {
+          const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 5), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+          tusk.position.set(ex, 1.72, 0.42);
+          tusk.rotation.z = i === 0 ? 0.3 : -0.3;
+          g.add(tusk);
+        });
+      }
+
+      // Head Accessories (Upgraded recognizable 3D geometry)
+      if (headOpt.id === "crown") {
+        const crownGroup = new THREE.Group();
+        crownGroup.position.y = 2.32;
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.78, roughness: 0.2, emissive: 0xb45309, emissiveIntensity: 0.25 });
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.34, 0.16, 16), goldMat);
+        crownGroup.add(band);
+        // 5 distinct pointed crown spikes with glowing jewel tips
+        for (let i = 0; i < 5; i++) {
+          const angle = (i / 5) * Math.PI * 2;
+          const sx = Math.cos(angle) * 0.32;
+          const sz = Math.sin(angle) * 0.32;
+          const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), goldMat);
+          spike.position.set(sx, 0.19, sz);
+          crownGroup.add(spike);
+          const gem = new THREE.Mesh(
+            new THREE.SphereGeometry(0.055, 8, 8),
+            new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xef4444 : 0x38bdf8, emissive: i % 2 === 0 ? 0xb91c1c : 0x0284c7, emissiveIntensity: 0.6 })
+          );
+          gem.position.set(sx, 0.34, sz);
+          crownGroup.add(gem);
+        }
+        g.add(crownGroup);
+      } else if (headOpt.id === "wizard") {
+        const wizMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.6 });
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.06, 20), wizMat);
+        brim.position.y = 2.24;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.88, 16), wizMat);
+        cone.position.y = 2.66;
+        cone.rotation.z = -0.1;
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 20), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706 }));
+        band.position.y = 2.29;
+        band.rotation.x = Math.PI / 2;
+        g.add(brim, cone, band);
+      } else if (headOpt.id === "cap") {
+        const capMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 });
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.475, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat);
+        cap.position.y = 1.98;
+        const button = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+        button.position.y = 2.46;
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.42), capMat);
+        brim.position.set(0, 2.02, 0.42);
+        brim.rotation.x = 0.08;
+        g.add(cap, button, brim);
+      } else if (headOpt.id === "horns") {
+        [-0.28, 0.28].forEach((x, i) => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.44, 8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 }));
+          horn.position.set(x, 2.38, 0.05);
+          horn.rotation.z = i === 0 ? 0.52 : -0.52;
+          horn.rotation.x = 0.15;
+          g.add(horn);
+        });
+      } else if (headOpt.id === "halo") {
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 24), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.8 }));
+        halo.position.y = 2.62;
+        halo.rotation.x = Math.PI / 2;
+        g.add(halo);
+      } else if (headOpt.id === "tophat") {
+        const hatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 });
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.29, 0.55, 16), hatMat);
+        cyl.position.y = 2.54;
+        const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+        ribbon.position.y = 2.34;
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 16), hatMat);
+        br.position.y = 2.26;
+        g.add(cyl, ribbon, br);
+      } else if (headOpt.id === "grad") {
+        const gradMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
+        const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.16, 16), gradMat);
+        capBase.position.y = 2.28;
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.06, 0.88), gradMat);
+        board.position.y = 2.38;
+        const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.35, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        tassel.position.set(0.42, 2.22, 0.42);
+        g.add(capBase, board, tassel);
+      } else if (headOpt.id === "headphones") {
+        const hpMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5 });
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.055, 8, 20, Math.PI), hpMat);
+        band.position.y = 1.9;
+        [-0.48, 0.48].forEach(x => {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12), hpMat);
+          cup.rotation.z = Math.PI / 2;
+          cup.position.set(x, 1.9, 0);
+          g.add(cup);
+        });
+        g.add(band);
+      } else if (headOpt.id === "ribbon") {
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4 });
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), ribMat);
+        knot.position.set(0, 2.38, 0.12);
+        [-0.2, 0.2].forEach((x, i) => {
+          const loop = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 6), ribMat);
+          loop.position.set(x, 2.38, 0.12);
+          loop.rotation.z = i === 0 ? -Math.PI / 2 : Math.PI / 2;
+          g.add(loop);
+        });
+        g.add(knot);
+      } else if (headOpt.id === "viking") {
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.49, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 }));
+        helm.position.y = 1.96;
+        g.add(helm);
+        [-0.45, 0.45].forEach((x, i) => {
+          const h = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+          h.position.set(x, 2.18, 0);
+          h.rotation.z = i === 0 ? 1.1 : -1.1;
+          g.add(h);
+        });
+      } else if (headOpt.id === "samurai") {
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85 }));
+        crest.position.set(0, 2.42, 0.18);
+        crest.rotation.z = Math.PI;
+        g.add(crest);
+      } else if (headOpt.id === "astronaut") {
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.18), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8, roughness: 0.1, transparent: true, opacity: 0.85 }));
+        visor.position.set(0, 1.94, 0.42);
+        g.add(visor);
+      } else if (headOpt.id === "pirate") {
+        const pHat = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.36, 3), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        pHat.position.set(0, 2.32, 0);
+        pHat.rotation.y = Math.PI / 6;
+        g.add(pHat);
+      } else if (headOpt.id === "antlers") {
+        const aMat = new THREE.MeshStandardMaterial({ color: 0x92400e });
+        [-0.28, 0.28].forEach((x, i) => {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.55, 6), aMat);
+          stem.position.set(x, 2.44, 0);
+          stem.rotation.z = i === 0 ? 0.5 : -0.5;
+          g.add(stem);
+        });
+      }
+
+      // Weapon held in right hand
+      const wGroup = new THREE.Group();
+      wGroup.position.set(0.68, 1.05, 0.25);
+      if (weaponOpt.id === "sword" || weaponOpt.id === "dagger") {
+        const bLen = weaponOpt.id === "sword" ? 1.2 : 0.65;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, bLen, 0.05), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 }));
+        blade.position.y = bLen * 0.5;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.9 }));
+        tip.position.y = bLen + 0.08;
+        tip.rotation.y = Math.PI / 4;
+        const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6 }));
+        wGroup.add(blade, tip, hilt);
+      } else if (weaponOpt.id === "wand") {
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.95), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        stick.position.y = 0.4;
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.7 }));
+        star.position.y = 0.95;
+        wGroup.add(stick, star);
+      } else if (weaponOpt.id === "bow") {
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        arc.rotation.z = -Math.PI / 2;
+        wGroup.add(arc);
+      } else if (weaponOpt.id === "hammer" || weaponOpt.id === "axe") {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.1), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        shaft.position.y = 0.45;
+        const headW = weaponOpt.id === "hammer"
+          ? new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75 }))
+          : new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.42, 4), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85 }));
+        headW.position.y = 0.95;
+        if (weaponOpt.id === "axe") headW.rotation.z = Math.PI / 2;
+        wGroup.add(shaft, headW);
+      } else if (weaponOpt.id === "trident") {
+        const tMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85 });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.35), tMat);
+        pole.position.y = 0.55;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.08), tMat);
+        bar.position.y = 1.15;
+        [-0.18, 0, 0.18].forEach(px => {
+          const prong = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 6), tMat);
+          prong.position.set(px, 1.34, 0);
+          wGroup.add(prong);
+        });
+        wGroup.add(pole, bar);
+      } else if (weaponOpt.id === "laser") {
+        const bolt = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.1, 6), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.8 }));
+        bolt.position.y = 0.55;
+        wGroup.add(bolt);
+      } else if (weaponOpt.id === "book") {
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.14), new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0x5b21b6, emissiveIntensity: 0.35 }));
+        book.position.y = 0.2;
+        wGroup.add(book);
+      } else if (weaponOpt.id === "scythe") {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        pole.position.y = 0.65;
+        const blade = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x7e22ce, metalness: 0.8 }));
+        blade.position.set(-0.28, 1.25, 0);
+        blade.rotation.z = -0.6;
+        wGroup.add(pole, blade);
+      } else if (weaponOpt.id === "katana") {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.45, 0.03), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.95 }));
+        blade.position.y = 0.72;
+        const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+        wGroup.add(blade, guard);
+      } else if (weaponOpt.id === "staff") {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.4), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        pole.position.y = 0.6;
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 }));
+        orb.position.y = 1.42;
+        wGroup.add(pole, orb);
+      } else if (weaponOpt.id === "shield") {
+        const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 0.12, 6), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.75, emissive: 0x0369a1, emissiveIntensity: 0.25 }));
+        sh.rotation.x = Math.PI / 2;
+        sh.position.set(0.12, 0.25, 0.15);
+        wGroup.add(sh);
+      } else if (weaponOpt.id === "spear") {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.55), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+        pole.position.y = 0.68;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.36, 4), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.6 }));
+        tip.position.y = 1.56;
+        wGroup.add(pole, tip);
+      } else {
+        const nug = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.5 }));
+        nug.position.y = 0.25;
+        wGroup.add(nug);
+      }
+      g.add(wGroup);
+
+      return g;
+    }
+
+    // ================= 6. THREE.JS SCENES (CUSTOMIZER, BATTLE, OVERWORLD) =================
+    let custScene, custCamera, custRenderer, custHeroMesh;
+    let battleScene, battleCamera, battleRenderer, battleHeroMesh;
+    let worldScene, worldCamera, worldRenderer, worldHeroMesh, realmBeaconMeshes = {};
+    let worldOrbitAngle = 0.35, isDraggingWorld = false, lastDragX = 0;
+    let worldClouds = [], worldFireflies = null;
+    function init3DCustomizer() {
+      const wrap = document.getElementById("customizer-3d-wrap");
+      if (!wrap || typeof THREE === "undefined") return;
+      custScene = new THREE.Scene();
+      custCamera = new THREE.PerspectiveCamera(42, wrap.clientWidth / (wrap.clientHeight || 300), 0.1, 50);
+      custCamera.position.set(0, 1.7, 5.2);
+      custCamera.lookAt(0, 1.25, 0);
+
+      custRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      custRenderer.setSize(wrap.clientWidth, wrap.clientHeight || 300);
+      wrap.innerHTML = "";
+      wrap.appendChild(custRenderer.domElement);
+
+      custScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dl = new THREE.DirectionalLight(0xfde047, 1.1);
+      dl.position.set(4, 6, 4);
+      custScene.add(dl);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.1, 0.06, 10, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      custScene.add(ring);
+
+      rebuild3DHeroes();
+      (function loop() {
+        requestAnimationFrame(loop);
+        if (custHeroMesh) custHeroMesh.rotation.y += 0.015;
+        custRenderer.render(custScene, custCamera);
+      })();
+    }
+
+    function init3DBattleHero() {
+      const wrap = document.getElementById("battle-hero-3d");
+      if (!wrap || typeof THREE === "undefined" || battleRenderer) return;
+      battleScene = new THREE.Scene();
+      battleCamera = new THREE.PerspectiveCamera(42, wrap.clientWidth / (wrap.clientHeight || 160), 0.1, 50);
+      battleCamera.position.set(0.6, 1.65, 4.9);
+      battleCamera.lookAt(0, 1.2, 0);
+
+      battleRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      battleRenderer.setSize(wrap.clientWidth || 160, wrap.clientHeight || 160);
+      wrap.innerHTML = "";
+      wrap.appendChild(battleRenderer.domElement);
+
+      battleScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dl = new THREE.DirectionalLight(0xffffff, 1.0);
+      dl.position.set(3, 5, 4);
+      battleScene.add(dl);
+
+      rebuild3DHeroes();
+      (function loop() {
+        requestAnimationFrame(loop);
+        if (battleHeroMesh) {
+          battleHeroMesh.rotation.y = 0.5 + Math.sin(Date.now() * 0.002) * 0.15;
+        }
+        battleRenderer.render(battleScene, battleCamera);
+      })();
+    }
+
+    function rebuild3DHeroes() {
+      if (custScene) {
+        if (custHeroMesh) custScene.remove(custHeroMesh);
+        custHeroMesh = build3DHeroMesh();
+        custScene.add(custHeroMesh);
+      }
+      if (battleScene) {
+        if (battleHeroMesh) battleScene.remove(battleHeroMesh);
+        battleHeroMesh = build3DHeroMesh();
+        battleScene.add(battleHeroMesh);
+      }
+      if (worldScene) {
+        if (worldHeroMesh) worldScene.remove(worldHeroMesh);
+        worldHeroMesh = build3DHeroMesh();
+        worldHeroMesh.scale.setScalar(0.85);
+        worldScene.add(worldHeroMesh);
+        syncWorldHeroPosition();
+      }
+    }
+
+    function init3DOverworld() {
+      const wrap = document.getElementById("overworld-3d-wrap");
+      if (!wrap || typeof THREE === "undefined" || worldRenderer) return;
+      worldScene = new THREE.Scene();
+      worldScene.background = new THREE.Color(0x091124);
+      worldCamera = new THREE.PerspectiveCamera(45, wrap.clientWidth / (wrap.clientHeight || 500), 0.1, 120);
+      worldCamera.position.set(0, 17, 25);
+      worldCamera.lookAt(0, 0, 0);
+
+      worldRenderer = new THREE.WebGLRenderer({ antialias: true });
+      worldRenderer.setSize(wrap.clientWidth, wrap.clientHeight || 500);
+      wrap.innerHTML = "";
+      wrap.appendChild(worldRenderer.domElement);
+
+      // Orbit Drag
+      wrap.addEventListener("mousedown", e => { isDraggingWorld = true; lastDragX = e.clientX; });
+      window.addEventListener("mouseup", () => { isDraggingWorld = false; });
+      window.addEventListener("mousemove", e => {
+        if (!isDraggingWorld) return;
+        worldOrbitAngle -= (e.clientX - lastDragX) * 0.008;
+        lastDragX = e.clientX;
+      });
+
+      worldScene.add(new THREE.AmbientLight(0xcbd5e1, 0.78));
+      const sun = new THREE.DirectionalLight(0xfde047, 1.15);
+      sun.position.set(14, 24, 12);
+      worldScene.add(sun);
+
+      // Expanded Floating Island Base + Rocky Underside
+      const island = new THREE.Mesh(
+        new THREE.CylinderGeometry(16.5, 13.0, 1.8, 32),
+        new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 })
+      );
+      island.position.y = -0.9;
+      worldScene.add(island);
+      const underRock = new THREE.Mesh(
+        new THREE.ConeGeometry(12.8, 5.5, 24),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.95 })
+      );
+      underRock.rotation.x = Math.PI;
+      underRock.position.y = -4.5;
+      worldScene.add(underRock);
+
+      // Drifting Floating Clouds around Syntaxia
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.7, roughness: 0.9 });
+      for (let i = 0; i < 6; i++) {
+        const cg = new THREE.Group();
+        const a = (i / 6) * Math.PI * 2;
+        [[0, 0, 0, 1.2], [-1.0, -0.1, 0.2, 0.85], [1.0, -0.15, -0.2, 0.9]].forEach(([x, y, z, r]) => {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), cloudMat);
+          puff.position.set(x, y, z);
+          cg.add(puff);
+        });
+        cg.userData = { angle: a, radius: 19 + (i % 2) * 3, height: 4.5 + (i % 3) * 1.4, speed: 0.08 + i * 0.015 };
+        worldScene.add(cg);
+        worldClouds.push(cg);
+      }
+
+      // Magical Floating Fireflies / Particles
+      const ffCount = 90;
+      const ffGeo = new THREE.BufferGeometry();
+      const ffPos = new Float32Array(ffCount * 3);
+      for (let i = 0; i < ffCount; i++) {
+        ffPos[i * 3] = (Math.random() - 0.5) * 30;
+        ffPos[i * 3 + 1] = 0.8 + Math.random() * 5.5;
+        ffPos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+      }
+      ffGeo.setAttribute("position", new THREE.BufferAttribute(ffPos, 3));
+      worldFireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xfde047, size: 0.24, transparent: true, opacity: 0.85 }));
+      worldScene.add(worldFireflies);
+
+      // Custom Themed Landmarks (Wider spacing)
+      const realmCoordsWorld = [];
+      REALMS_DATA.forEach(realm => {
+        const pos = REALM_COORDS[realm.id];
+        const wx = ((pos.x - 50) / 50) * 12.5;
+        const wz = ((pos.y - 50) / 50) * 11.0;
+        realmCoordsWorld.push(new THREE.Vector3(wx, 0.25, wz));
+
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.75, 2.05, 0.5, 18),
+          new THREE.MeshStandardMaterial({ color: realm.id === 4 ? 0xd97706 : 0x475569 })
+        );
+        base.position.set(wx, 0.2, wz);
+        worldScene.add(base);
+
+        // Animated glowing ring around each realm pedestal
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.15, 0.08, 8, 28),
+          new THREE.MeshBasicMaterial({ color: realm.id === 5 ? 0xf43f5e : 0xfbbf24 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(wx, 0.35, wz);
+        worldScene.add(ring);
+
+        const landmark = new THREE.Group();
+        landmark.position.set(wx, 0.4, wz);
+        landmark.userData = { animatedParts: [], ring };
+        if (realm.id === 1) {
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+          [[-0.6, -0.4], [0.6, -0.3], [0, 0.65]].forEach(([tx, tz]) => {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.6, 6), trunkMat);
+            trunk.position.set(tx, 0.3, tz);
+            const leaves = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 7), leafMat);
+            leaves.position.set(tx, 1.1, tz);
+            landmark.add(trunk, leaves);
+          });
+          const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.26), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.8 }));
+          lantern.position.set(0, 1.7, 0);
+          landmark.add(lantern);
+          landmark.userData.animatedParts.push({ mesh: lantern, type: "bob", baseY: 1.7 });
+        } else if (realm.id === 2) {
+          const cloudMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+          [[0, 1.2, 0, 0.65], [-0.55, 1.1, 0.2, 0.45], [0.55, 1.1, -0.1, 0.48]].forEach(([cx, cy, cz, r]) => {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), cloudMat);
+            puff.position.set(cx, cy, cz);
+            landmark.add(puff);
+          });
+          [0, Math.PI].forEach(offset => {
+            const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.85, emissive: 0x3b82f6, emissiveIntensity: 0.5 }));
+            landmark.add(ghost);
+            landmark.userData.animatedParts.push({ mesh: ghost, type: "orbit", radius: 1.1, baseY: 1.35, offset });
+          });
+        } else if (realm.id === 3) {
+          const caveMat = new THREE.MeshStandardMaterial({ color: 0x581c87, roughness: 0.8 });
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.32, 8, 12, Math.PI), caveMat);
+          arch.position.set(0, 0.2, 0);
+          landmark.add(arch);
+          [0, 2.1, 4.2].forEach(offset => {
+            const bat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 0.16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            landmark.add(bat);
+            landmark.userData.animatedParts.push({ mesh: bat, type: "orbit", radius: 1.25, baseY: 1.4, offset });
+          });
+        } else if (realm.id === 4) {
+          const cMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+          [[-0.65, 0.2, 1.1], [0.65, -0.2, 0.85]].forEach(([cx, cz, h]) => {
+            const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, h, 8), cMat);
+            cactus.position.set(cx, h / 2, cz);
+            landmark.add(cactus);
+          });
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.7 }));
+          gem.position.set(0, 1.2, 0);
+          landmark.add(gem);
+          landmark.userData.animatedParts.push({ mesh: gem, type: "bob", baseY: 1.2 });
+        } else {
+          const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+          const roofMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce });
+          const keep = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 1.1), wallMat); keep.position.set(0, 0.6, 0);
+          const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.9, 6), roofMat); mainRoof.position.set(0, 1.65, 0);
+          landmark.add(keep, mainRoof);
+          [[-0.7, -0.6], [0.7, -0.6], [-0.7, 0.6], [0.7, 0.6]].forEach(([tx, tz]) => {
+            const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 1.45, 8), wallMat); tw.position.set(tx, 0.72, tz);
+            const rf = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.55, 8), roofMat); rf.position.set(tx, 1.72, tz);
+            landmark.add(tw, rf);
+          });
+        }
+        worldScene.add(landmark);
+        realmBeaconMeshes[realm.id] = landmark;
+      });
+
+      // Glowing Stepping-Stone Path
+      for (let i = 0; i < realmCoordsWorld.length - 1; i++) {
+        for (let s = 1; s < 6; s++) {
+          const stone = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.26, 0.14, 10),
+            new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xd97706, emissiveIntensity: 0.6 })
+          );
+          stone.position.lerpVectors(realmCoordsWorld[i], realmCoordsWorld[i + 1], s / 6);
+          stone.position.y = 0.08;
+          worldScene.add(stone);
+        }
+      }
+
+      // Final Stop: Royal Treasure Chest Landmark (beyond Realm 5)
+      const tx = ((TREASURE_COORD.x - 50) / 50) * 12.5;
+      const tz = ((TREASURE_COORD.y - 50) / 50) * 11.0;
+      const treasurePosVec = new THREE.Vector3(tx, 0.25, tz);
+
+      for (let s = 1; s < 5; s++) {
+        const stone = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.26, 0.14, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.85 })
+        );
+        stone.position.lerpVectors(realmCoordsWorld[realmCoordsWorld.length - 1], treasurePosVec, s / 5);
+        stone.position.y = 0.08;
+        worldScene.add(stone);
+      }
+
+      const chestBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 1.8, 0.45, 16),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, metalness: 0.35 })
+      );
+      chestBase.position.set(tx, 0.2, tz);
+      worldScene.add(chestBase);
+
+      const chestRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.85, 0.09, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      chestRing.rotation.x = Math.PI / 2;
+      chestRing.position.set(tx, 0.38, tz);
+      worldScene.add(chestRing);
+
+      const chestGroup = new THREE.Group();
+      chestGroup.position.set(tx, 0.42, tz);
+      const boxBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 0.72, 0.88),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.45, metalness: 0.3 })
+      );
+      boxBody.position.y = 0.36;
+      const boxLid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.45, 1.28, 12, 1, false, 0, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8, roughness: 0.2 })
+      );
+      boxLid.rotation.z = Math.PI / 2;
+      boxLid.position.y = 0.72;
+      const lockPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.26, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xd97706, emissiveIntensity: 0.7 })
+      );
+      lockPlate.position.set(0, 0.56, 0.46);
+      chestGroup.add(boxBody, boxLid, lockPlate);
+      chestGroup.userData = { animatedParts: [{ mesh: lockPlate, type: "bob", baseY: 0.56 }], ring: chestRing };
+      worldScene.add(chestGroup);
+      realmBeaconMeshes["treasure"] = chestGroup;
+
+      worldHeroMesh = build3DHeroMesh();
+      worldHeroMesh.scale.setScalar(0.85);
+      worldScene.add(worldHeroMesh);
+      syncWorldHeroPosition();
+
+      (function animateWorld() {
+        requestAnimationFrame(animateWorld);
+        const t = Date.now() * 0.001;
+        Object.values(realmBeaconMeshes).forEach((group, i) => {
+          if (group.userData.ring) {
+            group.userData.ring.scale.setScalar(1 + Math.sin(t * 2.5 + i) * 0.06);
+          }
+          (group.userData.animatedParts || []).forEach(p => {
+            if (p.type === "bob") {
+              p.mesh.rotation.y += 0.03;
+              p.mesh.position.y = p.baseY + Math.sin(t * 2.2 + i) * 0.22;
+            } else if (p.type === "orbit") {
+              const a = t * 1.4 + p.offset;
+              p.mesh.position.set(Math.cos(a) * p.radius, p.baseY, Math.sin(a) * p.radius);
+            }
+          });
+        });
+        worldClouds.forEach(c => {
+          const a = c.userData.angle + t * c.userData.speed;
+          c.position.set(Math.cos(a) * c.userData.radius, c.userData.height + Math.sin(t + a) * 0.35, Math.sin(a) * c.userData.radius);
+        });
+        if (worldFireflies) {
+          worldFireflies.rotation.y = t * 0.04;
+          worldFireflies.position.y = Math.sin(t * 1.2) * 0.25;
+        }
+        worldCamera.position.x = Math.sin(worldOrbitAngle) * 25;
+        worldCamera.position.z = Math.cos(worldOrbitAngle) * 25;
+        worldCamera.lookAt(0, 0, 0);
+        worldRenderer.render(worldScene, worldCamera);
+      })();
+    }
+
+    function syncWorldHeroPosition() {
+      if (!worldHeroMesh) return;
+      const wx = ((state.heroPos.x - 50) / 50) * 12.5;
+      const wz = ((state.heroPos.y - 50) / 50) * 11.0;
+      worldHeroMesh.position.set(wx, 0.2, wz);
+    }
+
+    // ================= 7. UI & NAVIGATION LOGIC =================
+    function isRealmUnlocked(id) {
+      return id === 1 || state.clearedRealms.includes(id - 1);
+    }
+
+    function showScreen(name) {
+      ["welcome", "map", "game", "result"].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle("hidden", s !== name);
+      });
+      if (name === "map") {
+        setTimeout(() => { init3DOverworld(); syncWorldHeroPosition(); renderRealmCards(); }, 60);
+      } else if (name === "game") {
+        setTimeout(() => { init3DBattleHero(); }, 60);
+      }
+    }
+
+    function startNewGame() {
+      const input = document.getElementById("player-name").value.trim();
+      state.playerName = input || "Scholar";
+      showScreen("map");
+      playTone(523, 0.2, "triangle");
+    }
+
+    function backToMap() {
+      clearInterval(state.timerInterval);
+      showScreen("map");
+    }
+
+    function renderCustomizerGrids() {
+      const setup = (id, list, key, labelId) => {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+        list.forEach((item, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.title = item.label;
+          btn.className = `p-2 rounded-xl border text-lg transition flex items-center justify-center ${
+            state.avatar[key] === idx
+              ? "bg-amber-400/25 border-amber-400 scale-105"
+              : "bg-slate-900 border-slate-700 hover:border-amber-400/50"
+          }`;
+          btn.textContent = item.icon;
+          btn.onclick = () => {
+            state.avatar[key] = idx;
+            document.getElementById(labelId).textContent = item.label;
+            renderCustomizerGrids();
+            rebuild3DHeroes();
+            playTone(440 + idx * 25, 0.08);
+          };
+          el.appendChild(btn);
+        });
+      };
+      setup("grid-char", CHAR_OPTIONS, "char", "label-char");
+      setup("grid-head", HEAD_OPTIONS, "head", "label-head");
+      setup("grid-attire", ATTIRE_OPTIONS, "attire", "label-attire");
+      setup("grid-weapon", WEAPON_OPTIONS, "weapon", "label-weapon");
+    }
+
+    function renderRealmCards() {
+      document.getElementById("hud-xp").textContent = state.xp;
+      document.getElementById("hud-realms").textContent = state.clearedRealms.length;
+      const wrap = document.getElementById("realm-cards");
+      wrap.innerHTML = "";
+      REALMS_DATA.forEach(realm => {
+        const unlocked = isRealmUnlocked(realm.id);
+        const cleared = state.clearedRealms.includes(realm.id);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.disabled = !unlocked;
+        card.className = `text-left p-3 rounded-2xl border transition ${
+          cleared
+            ? "bg-emerald-950/50 border-emerald-400/60"
+            : unlocked
+              ? "bg-slate-900/90 border-amber-400/60 hover:bg-slate-800 cursor-pointer"
+              : "bg-slate-950/60 border-slate-800 opacity-55 cursor-not-allowed"
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between text-xs font-bold mb-1">
+            <span class="text-amber-300">Realm ${realm.id}</span>
+            <span>${cleared ? "✅ 5/5" : unlocked ? "⚔️ Open" : "🔒 Locked"}</span>
+          </div>
+          <p class="font-fantasy text-sm font-bold text-white">${realm.name}</p>
+          <p class="text-[11px] text-slate-400">${realm.bossName}</p>
+        `;
+        if (unlocked) card.onclick = () => startRealm(realm.id);
+        wrap.appendChild(card);
+      });
+
+      // Add Final Stop: Golden Treasure Chest Card
+      const allCleared = state.clearedRealms.length === 5;
+      const chestCard = document.createElement("button");
+      chestCard.type = "button";
+      chestCard.disabled = !allCleared;
+      chestCard.className = `sm:col-span-2 lg:col-span-5 text-left p-3.5 rounded-2xl border transition flex items-center justify-between gap-3 ${
+        allCleared
+          ? "bg-gradient-to-r from-amber-950/80 via-yellow-900/60 to-amber-950/80 border-amber-400 hover:brightness-110 cursor-pointer anim-golden"
+          : "bg-slate-950/60 border-slate-800 opacity-60 cursor-not-allowed"
+      }`;
+      chestCard.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">${allCleared ? "🧰✨" : "🔒"}</span>
+          <div>
+            <p class="font-fantasy text-sm sm:text-base font-extrabold text-amber-300">Final Stop: The Golden Treasure Chest</p>
+            <p class="text-[11px] sm:text-xs text-slate-300">${allCleared ? "All 5 realms perfected! Click here (or walk your hero to the chest) to claim your prize." : "Complete all 5 realms (5/5 each) to unlock the Golden Chicken Nugget!"}</p>
+          </div>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${allCleared ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-400"}">
+          ${allCleared ? "Open Chest" : "Locked"}
+        </span>
+      `;
+      if (allCleared) chestCard.onclick = () => openTreasureModal();
+      wrap.appendChild(chestCard);
+    }
+
+    function moveHeroBy(dx, dy) {
+      state.heroPos.x = Math.max(8, Math.min(92, state.heroPos.x + dx));
+      state.heroPos.y = Math.max(12, Math.min(88, state.heroPos.y + dy));
+      syncWorldHeroPosition();
+      checkProximity();
+    }
+
+    function checkProximity() {
+      const prompt = document.getElementById("map-prompt");
+      const distChest = Math.hypot(TREASURE_COORD.x - state.heroPos.x, TREASURE_COORD.y - state.heroPos.y);
+      if (distChest < 12 && state.clearedRealms.length === 5) {
+        document.getElementById("map-prompt-text").textContent = "🧰 The Golden Treasure Chest!";
+        const btn = document.getElementById("btn-enter-realm");
+        btn.textContent = "Open Chest";
+        btn.onclick = () => openTreasureModal();
+        prompt.classList.remove("hidden");
+        return;
+      }
+
+      const near = REALMS_DATA.find(r => {
+        const p = REALM_COORDS[r.id];
+        return Math.hypot(p.x - state.heroPos.x, p.y - state.heroPos.y) < 12;
+      });
+      if (near && isRealmUnlocked(near.id)) {
+        document.getElementById("map-prompt-text").textContent = `Realm ${near.id}: ${near.name}`;
+        const btn = document.getElementById("btn-enter-realm");
+        btn.textContent = "Battle";
+        btn.onclick = () => startRealm(near.id);
+        prompt.classList.remove("hidden");
+      } else {
+        prompt.classList.add("hidden");
+      }
+    }
+
+    function openTreasureModal() {
+      if (state.clearedRealms.length < 5) return;
+      document.getElementById("treasure-title").textContent = `Congratulations, ${state.playerName}, you found the golden chicken nugget!`;
+      const cf = document.getElementById("treasure-confetti");
+      cf.innerHTML = "";
+      for (let i = 0; i < 48; i++) {
+        const d = document.createElement("div");
+        d.className = "confetti-piece";
+        d.style.left = `${Math.random() * 100}%`;
+        d.style.background = ["#fbbf24", "#34d399", "#38bdf8", "#f43f5e", "#fef08a"][i % 5];
+        d.style.animationDuration = `${1.8 + Math.random() * 1.8}s`;
+        cf.appendChild(d);
+      }
+      playTone(523, 0.16, "triangle");
+      setTimeout(() => playTone(659, 0.18, "triangle"), 140);
+      setTimeout(() => playTone(784, 0.28, "triangle"), 280);
+      document.getElementById("modal-treasure").classList.remove("hidden");
+    }
+
+    function closeTreasureModal() {
+      document.getElementById("modal-treasure").classList.add("hidden");
+    }
+
+    // ================= 8. BATTLE LOGIC =================
+    function startRealm(realmId) {
+      const realm = REALMS_DATA.find(r => r.id === realmId);
+      if (!realm || !isRealmUnlocked(realmId)) return;
+      state.activeRealm = realm;
+      const count = state.attempts[realmId] || 0;
+      state.activeSetIndex = count % realm.sets.length;
+      state.attempts[realmId] = count + 1;
+      state.qIndex = 0;
+      state.heroHp = 5;
+      state.bossHp = 5;
+      state.score = 0;
+      document.getElementById("battle-realm-title").textContent = `Realm ${realm.id}: ${realm.name}`;
+      document.getElementById("battle-hero-name").textContent = state.playerName;
+      document.getElementById("battle-boss-name").textContent = realm.bossName;
+      document.getElementById("boss-sprite-wrap").innerHTML = realm.bossSvg;
+      updateHPBars();
+      showScreen("game");
+      renderQuestion();
+    }
+
+    function updateHPBars() {
+      document.getElementById("hero-hp-text").textContent = `${state.heroHp}/5`;
+      document.getElementById("boss-hp-text").textContent = `${state.bossHp}/5`;
+      document.getElementById("hero-hp-bar").style.width = `${(state.heroHp / 5) * 100}%`;
+      document.getElementById("boss-hp-bar").style.width = `${(state.bossHp / 5) * 100}%`;
+    }
+
+    function renderQuestion() {
+      clearInterval(state.timerInterval);
+      state.answered = false;
+      const set = state.activeRealm.sets[state.activeSetIndex];
+      const q = set[state.qIndex];
+      document.getElementById("battle-set-badge").textContent = `Set ${state.activeSetIndex === 0 ? "A" : "B"} • Question ${state.qIndex + 1} of 5`;
+      document.getElementById("question-rule-tag").textContent = q.rule;
+      document.getElementById("question-text").textContent = q.q;
+      document.getElementById("hint-box").textContent = q.hint;
+      document.getElementById("hint-box").classList.add("hidden");
+      document.getElementById("feedback-box").classList.add("hidden");
+
+      const opts = document.getElementById("options-container");
+      opts.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      q.options.forEach((optText, idx) => {
+        const letter = letters[idx];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 hover:border-amber-400 text-left flex items-center gap-3 transition cursor-pointer";
+        btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 font-extrabold flex items-center justify-center shrink-0">${letter}</span><span class="text-base sm:text-lg font-bold text-white">${optText}</span>`;
+        btn.onclick = () => submitAnswer(idx);
+        opts.appendChild(btn);
+      });
+
+      state.timerSeconds = 15;
+      document.getElementById("timer-text").textContent = state.timerSeconds;
+      state.timerInterval = setInterval(() => {
+        state.timerSeconds--;
+        document.getElementById("timer-text").textContent = Math.max(0, state.timerSeconds);
+        if (state.timerSeconds <= 0) {
+          clearInterval(state.timerInterval);
+          submitAnswer(-1);
+        }
+      }, 1000);
+    }
+
+    function toggleHint() {
+      document.getElementById("hint-box").classList.toggle("hidden");
+    }
+
+    function triggerAnimation(id, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    }
+
+    function triggerWeaponFX() {
+      const slash = document.getElementById("slash-layer");
+      const w = WEAPON_OPTIONS[state.avatar.weapon] || WEAPON_OPTIONS[0];
+      if (w.id === "wand") slash.innerHTML = `<div class="text-5xl anim-proj-fly">✨⭐✨</div>`;
+      else if (w.id === "bow") slash.innerHTML = `<div class="text-5xl anim-proj-fly">🏹➡️</div>`;
+      else if (w.id === "laser") slash.innerHTML = `<div class="w-48 h-2.5 bg-cyan-300 rounded-full shadow-[0_0_24px_#22d3ee] anim-proj-fly"></div>`;
+      else if (w.id === "book") slash.innerHTML = `<div class="text-5xl anim-proj-fly">🔮📖</div>`;
+      else if (w.id === "nugget") slash.innerHTML = `<div class="text-5xl anim-proj-fly">🍗💥</div>`;
+      else slash.innerHTML = `<svg viewBox="0 0 120 120" class="w-36 h-36 anim-slash"><path d="M12,102 Q60,55 108,18 Q72,72 18,108 Z" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/></svg>`;
+      setTimeout(() => { slash.innerHTML = ""; }, 480);
+      triggerAnimation("battle-arena", "anim-screen-shake");
+    }
+
+    function submitAnswer(chosenIdx) {
+      if (state.answered) return;
+      state.answered = true;
+      clearInterval(state.timerInterval);
+
+      const q = state.activeRealm.sets[state.activeSetIndex][state.qIndex];
+      const correct = chosenIdx === q.answer;
+      const fb = document.getElementById("feedback-box");
+      fb.classList.remove("hidden", "bg-emerald-950/70", "border-emerald-400", "bg-rose-950/70", "border-rose-400");
+
+      if (correct) {
+        state.score++;
+        state.bossHp = Math.max(0, state.bossHp - 1);
+        state.xp += 20;
+        playTone(660, 0.2, "triangle");
+        triggerAnimation("hero-sprite-wrap", "anim-hero-attack");
+        triggerAnimation("boss-sprite-wrap", "anim-shake");
+        triggerWeaponFX();
+        fb.classList.add("bg-emerald-950/70", "border-emerald-400");
+        document.getElementById("feedback-title").textContent = "✅ Critical Hit!";
+      } else {
+        state.heroHp = Math.max(0, state.heroHp - 1);
+        playTone(180, 0.3, "sawtooth");
+        triggerAnimation("boss-sprite-wrap", "anim-boss-attack");
+        triggerAnimation("red-flash", "anim-red-flash");
+        fb.classList.add("bg-rose-950/70", "border-rose-400");
+        document.getElementById("feedback-title").textContent = chosenIdx === -1 ? "⏱ Time's Up! Boss Strikes!" : "❌ Missed! Boss Strikes!";
+      }
+      document.getElementById("feedback-explain").textContent = q.explain;
+      updateHPBars();
+      document.getElementById("hud-xp").textContent = state.xp;
+    }
+
+    function nextQuestion() {
+      state.qIndex++;
+      if (state.qIndex >= 5) showResult();
+      else renderQuestion();
+    }
+
+    function showResult() {
+      showScreen("result");
+      const perfected = state.score === 5;
+      if (perfected && !state.clearedRealms.includes(state.activeRealm.id)) {
+        state.clearedRealms.push(state.activeRealm.id);
+      }
+      const allCleared = state.clearedRealms.length === 5;
+      const iconEl = document.getElementById("result-icon");
+      iconEl.classList.remove("anim-golden");
+
+      document.getElementById("result-score").textContent = `${state.score} / 5`;
+      document.getElementById("result-xp").textContent = `+${state.score * 20}`;
+      document.getElementById("btn-retry-realm").onclick = () => startRealm(state.activeRealm.id);
+
+      const confetti = document.getElementById("confetti-layer");
+      confetti.innerHTML = "";
+      if (allCleared) {
+        iconEl.innerHTML = `
+          <div class="relative inline-flex flex-col items-center justify-center h-28">
+            <div class="text-5xl anim-nugget-rise absolute -top-2 z-20">🍗✨</div>
+            <div class="text-6xl anim-chest-pop z-10 mt-6">🧰</div>
+          </div>`;
+        iconEl.classList.add("anim-golden");
+        document.getElementById("result-title").textContent = "Congratulations! Golden Nugget Restored!";
+        document.getElementById("result-subtitle").textContent = `Legendary work, ${state.playerName}! You unlocked the royal treasure chest and saved Syntaxia!`;
+        for (let i = 0; i < 40; i++) {
+          const d = document.createElement("div");
+          d.className = "confetti-piece";
+          d.style.left = `${Math.random() * 100}%`;
+          d.style.background = ["#fbbf24", "#34d399", "#38bdf8", "#f43f5e"][i % 4];
+          d.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+          confetti.appendChild(d);
+        }
+      } else if (perfected) {
+        iconEl.textContent = "🏆";
+        document.getElementById("result-title").textContent = `Realm ${state.activeRealm.id} Perfected!`;
+        document.getElementById("result-subtitle").textContent = `Awesome mastery, ${state.playerName}! The next realm on the golden path is now unlocked.`;
+      } else {
+        iconEl.textContent = "⚔️";
+        document.getElementById("result-title").textContent = "Almost There! Try Again!";
+        document.getElementById("result-subtitle").textContent = `You need a perfect 5/5 to unlock the next realm. Replay for a fresh set of questions!`;
+      }
+      renderRealmCards();
+    }
+
+    // ================= 9. CODEX, SOUND & KEYBOARD =================
+    function closeCodex() { document.getElementById("modal-codex").classList.add("hidden"); }
+    document.getElementById("btn-codex").onclick = () => document.getElementById("modal-codex").classList.remove("hidden");
+    document.getElementById("btn-sound").onclick = e => {
+      state.soundOn = !state.soundOn;
+      e.currentTarget.textContent = state.soundOn ? "🔊" : "🔇";
+    };
+
+    window.addEventListener("keydown", e => {
+      const inMap = !document.getElementById("screen-map").classList.contains("hidden");
+      const inGame = !document.getElementById("screen-game").classList.contains("hidden");
+      if (inMap) {
+        if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") moveHeroBy(0, -4);
+        if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") moveHeroBy(0, 4);
+        if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") moveHeroBy(-4, 0);
+        if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") moveHeroBy(4, 0);
+        if (e.key === "Enter") {
+          const btn = document.getElementById("btn-enter-realm");
+          if (!document.getElementById("map-prompt").classList.contains("hidden") && btn) btn.click();
+        }
+      } else if (inGame) {
+        if (!state.answered) {
+          const q = state.activeRealm.sets[state.activeSetIndex][state.qIndex];
+          const k = e.key.toLowerCase();
+          if (k === "a") submitAnswer(0);
+          if (k === "b" && q.options.length > 1) submitAnswer(1);
+          if (k === "c" && q.options.length > 2) submitAnswer(2);
+          if (k === "d" && q.options.length > 3) submitAnswer(3);
+          if (k === "h") toggleHint();
+        } else {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            nextQuestion();
+          }
+        }
+      }
+    });
+
+    window.startNewGame = startNewGame;
+    window.showScreen = showScreen;
+    window.backToMap = backToMap;
+    window.moveHeroBy = moveHeroBy;
+    window.toggleHint = toggleHint;
+    window.nextQuestion = nextQuestion;
+    window.closeCodex = closeCodex;
+    window.openTreasureModal = openTreasureModal;
+    window.closeTreasureModal = closeTreasureModal;
+
+    window.onload = () => {
+      renderCustomizerGrids();
+      init3DCustomizer();
+    };
+  </script>
+</body>
+</html>
